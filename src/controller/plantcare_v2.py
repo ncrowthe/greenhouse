@@ -8,6 +8,7 @@ import asyncio
 from StatusLight import StatusLight
 from Sht20Probe import TemperatureHumidityProbe
 from Rtc import Clock
+from tm1617 import TM1617LED
 from Errors import HardwareError
 
 #################################################
@@ -170,7 +171,7 @@ class Heater(OnOffController):
     
     def __init__(self):
         # GPIO pin number  relay is connected to
-        RELAY_PIN = 10
+        RELAY_PIN = 12
         self.relay_pin = Pin(RELAY_PIN, Pin.OUT)
         
     def on(self):
@@ -198,6 +199,25 @@ class Heater(OnOffController):
             #print("Heat Off: " + str(temperature) + ">" + str(offTemperature))
             self.setState(OnOffState.OFF)
             self.setState(OnOffState.AUTO)
+            
+"""
+This code defines a class called PanelError
+"""
+class PanelError():
+    # Panel Error light
+    
+    def __init__(self):
+        # GPIO pin number  relay is connected to
+        RELAY_PIN = 11
+        self.relay_pin = Pin(RELAY_PIN, Pin.OUT)
+        
+    def on(self):
+        self.relay_pin.value(1)  # Set relay to ON state
+            
+    def off(self):   
+        self.relay_pin.value(0)  # Set relay to OFF state
+        
+            
             
 """ 
 This class is for Window Control. 
@@ -427,7 +447,8 @@ class Pump(SolenoidController):
     def setTimes(self, wateringTimes, period, minTemp):
         self.WATERING_TIMES = wateringTimes
         self.WATERING_DURATION = period      
-        
+       
+            
 """
 This code controls various devices such as a pump, fan, heater, , and probe. 
 The "careforplants" method performs various tasks such as controlling the lights, temperature, watering 
@@ -439,11 +460,19 @@ class PlantCare(object):
     MIN_TEMPERATURE  = 15
     MAX_VENT_TEMPERATURE = 25
     MAX_FAN_TEMPERATURE = MAX_VENT_TEMPERATURE + 2
+    
+    #  display mode
+    screen = 0    
         
     def __init__(self, ip):
        
         try:
+            panelError = PanelError()
+            panelError.on()
+            
             self.ip = ip
+            
+            self.display = TM1617LED(stb_pin=0, clk_pin=1, dio_pin=2)
             
             # Clock used to active objects on a schedule 
             self.rtc = Clock()
@@ -481,11 +510,15 @@ class PlantCare(object):
             if (airTemperature <= self.MAX_VENT_TEMPERATURE): 
                 self.windows.fullDown()
             else:
-                self.windows.fullUp()               
+                self.windows.fullUp()
+                
+            panelError.off()
             
         except HardwareError as e:
             print("Exception: " + str(e))         
-            self.statusLight.setErroredStatus()                 
+            self.statusLight.setErroredStatus()
+            panelError = PanelError()
+            panelError.on()
         
     def setDateTime(self, datetime):              
         
@@ -551,17 +584,44 @@ class PlantCare(object):
     
     def cleanUp(self):
         self.pump.setState(OnOffState.OFF)
-        self.light.setState(OnOffState.OFF)        
+        self.light.setState(OnOffState.OFF)
+        
+    def showData(self, airTemperature, humidity):
+                
+        # Display time & temp on the LED screen
+                
+        if (self.screen == 0): 
+            self.display.show_number(airTemperature)
+            self.screen = 1
+            
+        elif (self.screen == 1):
+            self.display.show_number(humidity)
+            self.screen = 0
 
     def careforplants(self, count):
      
         # Look after plants
-        try:
-            time.sleep_ms(500)
+        try:            
+            time.sleep(0.5)
             
             self.temperatureProbe.measureIt()                    
             airTemperature = self.temperatureProbe.temperature
-            humidity = self.temperatureProbe.humidity
+            humidity = self.temperatureProbe.humidity              
+                
+                
+            self.display.set_button_2_led(True)   
+            time.sleep(0.5)    
+            self.display.set_button_2_led(False)
+    
+            state = self.display.read_button(1)
+            if state == True:
+                print("button 1 pressed")
+                if (self.light.status() == OnOffState.OFF):
+                   self.light.setState(OnOffState.ON)
+                else:
+                   self.light.setState(OnOffState.OFF)                    
+                    
+            self.showData(airTemperature, humidity)            
             
             #print("control vents")
             self.windows.control(count, airTemperature, self.MAX_VENT_TEMPERATURE, self.statusLight)
@@ -582,7 +642,10 @@ class PlantCare(object):
         except HardwareError as e:
             print("Exception: " + str(e))
             
-            self.statusLight.setErroredStatus()  
+            self.statusLight.setErroredStatus()
+            
+            panelError = PanelError()
+            panelError.on()
          
             sys.exit("Terminated")
                                    
@@ -597,3 +660,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

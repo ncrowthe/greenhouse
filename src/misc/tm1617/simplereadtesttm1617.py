@@ -2,9 +2,9 @@ import machine
 import time
 
 # Pin Definitions
-STB_PIN = 17
-CLK_PIN = 18
-DIO_PIN = 19
+STB_PIN = 0
+CLK_PIN = 1
+DIO_PIN = 2
 
 # Initialize Pins
 stb = machine.Pin(STB_PIN, machine.Pin.OUT, value=1)
@@ -86,10 +86,18 @@ try:
         b1, b2, b3, b4, b5 = read_buttons()
         
         # If any bit is 1, a button in the matrix is pressed
-        #if b1 != 0 or b2 != 0:
-        print(f"Button Pressed! Byte 1: {bin(b1)} | Byte 2: {bin(b2)} | Byte 3: {bin(b3)} | Byte 4: {bin(b4)} | Byte 5: {bin(b5)}")
+        if b1 == 0b0 and b2 == 0b0 and b3 == 0b1 and b4 == 0b0 and b5 == 0b0:
+            print("Button 1")
             
-        time.sleep(1)  # Poll 10 times a second
+        if b1 == 0b0 and b2 == 0b0 and b3 == 0b0 and b4 == 0b1 and b5 == 0b0:
+            print("Button 2")
+            
+        if b1 == 0b0 and b2 == 0b0 and b3 == 0b0 and b4 == 0b0 and b5 == 0b1:
+            print("Button 3")            
+            
+        #print(f"{bin(b1)} | {bin(b2)} |{bin(b3)} | {bin(b4)} | {bin(b5)}")
+            
+        time.sleep(1)  # Poll 1 times a second
 
 except KeyboardInterrupt:
     print("Program stopped.")

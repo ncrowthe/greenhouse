@@ -17,11 +17,14 @@ import time
 # TM1617LED: STB/CLK/DIO driver for the two-digit display
 # ======================================================================
 
-_LED_CMD_MODE_3G7S = 0x01   # Display mode: 3 grids / 7 segments
+_LED_CMD_MODE_3G7S = 0x03   # Display mode: 3 grids / 7 segments (enables GRID7)
 _LED_CMD_DATA      = 0x40   # Write mode, auto-increment address
 _LED_CMD_ADDR      = 0xC0   # Display RAM address 00H
 _LED_CMD_DISPLAY   = 0x88   # Display ON; OR with brightness 0-7
 _LED_RAM_SIZE      = 14
+
+# TM1617 Commands
+CMD_READ_KEY = 0x42  # 01000010: Automatic address increment + Read key data
 
 # Display RAM bytes for every number 00-99, written to addresses 0..3.
 # Bytes 0-1 drive the ones digit, bytes 2-3 drive the tens digit.
@@ -142,6 +145,32 @@ _LED_R = (0xA0, 0x00)   # e, g (lowercase r)
 LED_MIN_NUMBER = -9
 LED_MAX_NUMBER = 99
 
+# Pushbutton indicator LEDs: anodes on SEG5, SEG6, SEG7 with GRID7 as the
+# common cathode. GRID7 lives at display RAM address CCH, which is byte
+# index 12 of the 14-byte auto-increment write. SEG5-SEG8 are bits 4-7.
+_LED_BUTTON_1_RAM_INDEX = 12
+_LED_BUTTON_1_BIT = 0x10
+
+_LED_BUTTON_2_RAM_INDEX = 12
+_LED_BUTTON_2_BIT = 0x40
+
+_LED_BUTTON_3_RAM_INDEX = 13
+_LED_BUTTON_3_BIT = 0x01
+
+_LED_BUTTON_BITS = (0x01, 0x10, 0x20, 0x30, 0x40, 0x50)   # button 1, 2, 3, 4, 5, 6
+
+# Key scan: after the read-key command the chip returns 5 bytes. Per the
+# datasheet, KS5..KS10 (against K1) appear at bit 0 / bit 3 of bytes 3..5
+# (0-based byte index 2..4). Button 1-3 are ASSUMED to be KS5, KS6, KS7;
+# verify with read_keys_raw() and change this table if the board differs.
+_LED_CMD_READ_KEY = 0x42
+_LED_KEY_BYTES = 5
+_BUTTON_KEY_MAP = (
+    (2, 0x01),   # button 1 -> KS5
+    (2, 0x08),   # button 2 -> KS6
+    (3, 0x01),   # button 3 -> KS7
+)
+
 
 class TM1617LED:
     """
@@ -152,6 +181,7 @@ class TM1617LED:
         display = TM1617LED(stb_pin=0, clk_pin=1, dio_pin=2)
         display.show_number(42)
         display.show_number(-9)
+        display.set_button_led(1, True)   # light LED above button 1
     """
 
     def __init__(self, stb_pin, clk_pin, dio_pin, brightness=7):
@@ -159,6 +189,9 @@ class TM1617LED:
         self._clk = Pin(clk_pin, Pin.OUT, value=1)
         self._dio = Pin(dio_pin, Pin.OUT, value=1)
         self._brightness = brightness & 0x07
+        # Shadow copy of display RAM so digit and button-LED writes
+        # don't overwrite each other.
+        self._ram = [0x00] * _LED_RAM_SIZE
 
         self._send_command(_LED_CMD_MODE_3G7S)
         self.clear()
@@ -184,13 +217,18 @@ class TM1617LED:
         self._delay()
 
     def _write_ram(self, data):
-        """Write bytes to display RAM starting at address 0 (auto-increment)."""
+        """
+        Update display RAM starting at address 0 with data, then send the
+        whole shadow RAM (auto-increment) so other bytes are preserved.
+        """
+        for i, b in enumerate(data):
+            self._ram[i] = b & 0xFF
         self._send_command(_LED_CMD_DATA)
         self._stb.value(0)
         self._delay()
         self._write_byte(_LED_CMD_ADDR)
-        for b in data:
-            self._write_byte(b & 0xFF)
+        for b in self._ram:
+            self._write_byte(b)
         self._stb.value(1)
         self._delay()
         self._send_command(_LED_CMD_DISPLAY | self._brightness)
@@ -212,6 +250,129 @@ class TM1617LED:
         """Write raw 2-byte patterns for the ones and tens digits."""
         self._write_ram(list(ones_pattern) + list(tens_pattern))
 
+    def set_button_led(self, ramIdx, bit, on):
+        """
+        Turn the indicator LED above a pushbutton on or off.
+        """
+        value = self._ram[ramIdx]
+        value = (value | bit) if on else (value & ~bit)
+        self._ram[ramIdx] = value & 0xFF
+        self._write_ram([])
+        
+    def set_button_1_led(self, on=True):
+        """
+        Turn the indicator LED above a pushbutton on or off.
+
+        button: 1 Other LEDs and the digits are left unchanged.
+        Raises ValueError for any other button number.
+        """
+        self.set_button_led(_LED_BUTTON_1_RAM_INDEX, _LED_BUTTON_1_BIT, on)
+    
+    def set_button_2_led(self, on=True):
+        """
+        Turn the indicator LED above a pushbutton on or off.
+
+        button: 2 Other LEDs and the digits are left unchanged.
+        Raises ValueError for any other button number.
+        """
+        self.set_button_led(_LED_BUTTON_2_RAM_INDEX, _LED_BUTTON_2_BIT, on)
+        
+    def set_button_3_led(self, on=True):
+        """
+        Turn the indicator LED above a pushbutton on or off.
+
+        button: 3 Other LEDs and the digits are left unchanged.
+        Raises ValueError for any other button number.
+        """
+        self.set_button_led(_LED_BUTTON_3_RAM_INDEX, _LED_BUTTON_3_BIT, on)
+
+    def tm1617_delay(self):
+        """Enforces chip timing limits (Max clock ~500kHz-1MHz)."""
+        time.sleep_us(2)
+
+    def write_byte(byte_data):
+        """Shifts out 1 byte to the TM1617, LSB First."""
+        global dio
+        # Ensure DIO is configured as an output
+        dio.init(mode=Pin.OUT)
+        
+        for i in range(8):
+            clk.value(0)
+            # Extract bit (LSB first)
+            bit = (byte_data >> i) & 0x01
+            dio.value(bit)
+            tm1617_delay()
+            
+            clk.value(1)
+            tm1617_delay()
+
+    def read_byte(self):
+        """Reads 1 byte from the TM1617, LSB First."""
+        global dio
+        byte_data = 0
+        
+        # CRITICAL: Switch Pico DIO pin to INPUT with a PULL-UP resistor
+        # TM1617 has an open-drain output for reading keys
+        self._dio.init(mode=Pin.IN, pull=Pin.PULL_UP)      
+        self.tm1617_delay()  # Give the line a moment to stabilize
+        
+        for i in range(8):
+            self._clk.value(0)
+            self.tm1617_delay()  # TM1617 outputs data on the falling clock edge
+            
+            # Read the bit state
+            bit = self._dio.value()
+            if bit:
+                byte_data |= (1 << i)
+                
+            self._clk.value(1)
+            self.tm1617_delay()
+            
+        return byte_data        
+
+    def read_buttons(self):
+        """Reads the button matrix from the TM1617."""
+        self._stb.value(0)       # Start communication
+        self.tm1617_delay()
+        
+        self._write_byte(CMD_READ_KEY)  # Send the 'Read Keys' instruction
+        
+        # TM1617 returns up to 5 bytes of key matrix data depending on configuration.
+        # For a simple test, we will read the first 2 bytes.
+        key_byte1 = self.read_byte()
+        key_byte2 = self.read_byte()
+        key_byte3 = self.read_byte()
+        key_byte4 = self.read_byte()
+        key_byte5 = self.read_byte()
+        
+        self._stb.value(1)       # End communication
+        return key_byte1, key_byte2, key_byte3, key_byte4, key_byte5
+
+    def read_button(self, button):
+        b1, b2, b3, b4, b5 = self.read_buttons()
+        
+        # Button 1 is pressed
+        if b1 == 0b0 and b2 == 0b0 and b3 == 0b1 and b4 == 0b0 and b5 == 0b0:
+            if button == 1:
+                return True
+            else:
+                return False
+
+        # Button 2 is pressed
+        if b1 == 0b0 and b2 == 0b0 and b3 == 0b0 and b4 == 0b1 and b5 == 0b0:
+            if button == 2:
+                return True
+            else:
+                return False
+            
+        # Button 3 is pressed
+        if b1 == 0b0 and b2 == 0b0 and b3 == 0b0 and b4 == 0b0 and b5 == 0b1:
+            if button == 3:
+                return True
+            else:
+                return False            
+            
+
     def show_number(self, n):
         """
         Show an integer from -9 to 99.
@@ -230,4 +391,5 @@ class TM1617LED:
             self.show_raw(digit_patterns[-n][0:2], _LED_MINUS)
         else:
             self._write_ram(digit_patterns[n])
+
 

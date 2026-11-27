@@ -91,4 +91,4 @@ turn_on_all_lights()
 # 4. Enable the display gating mechanism and trigger brightness
 send_command(CMD_DISPLAY_ON)
 
-print("Display pipeline active.")
+#print("Display pipeline active.")
