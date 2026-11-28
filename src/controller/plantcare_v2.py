@@ -21,11 +21,12 @@ class OnOffState():
     ON = "ON"
     OFF = "OFF"
     AUTO = "AUTO"  
+    MANUAL = "MANUAL"
     
 class WindowState():
     OPEN = "OPEN"
     CLOSED = "CLOSED"
-    AUTO = "AUTO"
+    AUTO = "AUTO" 
         
 # Abtract class for controller devices
 
@@ -43,22 +44,21 @@ class OnOffController:
     
     state = OnOffState.AUTO
         
-    def setState(self, state):
+    def setState(self, state):        
         
         if not hasattr(OnOffState, state) : 
             print('**Invalid state:' + str(state))
             return
         
-        #print('**Set state:' + str(self.state) + "->" + str(state))
+        self.state = state          
+        
+        print('**Set state:' + str(self.state) + "->" + str(state))        
         
         if (state == OnOffState.ON):
             self.on()
         elif (state == OnOffState.OFF):
             self.off()
-        #elif (state == OnOffState.AUTO):
-            # Do nothing               
-   
-        self.state = state                    
+        # Do nothing for OnOffState.AUTO                                
             
     def status(self):
         return self.state
@@ -384,8 +384,11 @@ class Fan(OnOffController):
     def on(self):
         self.relay_pin.value(1)  # Set relay to ON state
             
-    def off(self):   
+    def off(self):
         self.relay_pin.value(0)  # Set relay to OFF state
+        
+    def isOn(self):
+        return self.relay_pin.value() == 1
      
     def control(self, temperature, maxTemperature):
         
@@ -570,7 +573,11 @@ class PlantCare(object):
         self.pump.setState(state)
         
     def setFan(self, state):
-        self.fan.setState(state)        
+        # Ignored while in manual mode (set by button 1) until button 2 is pressed
+        if self.fan.status() == OnOffState.MANUAL:
+            print("setFan ignored: fan in manual mode")
+            return
+        self.fan.setState(state)
            
     def setWateringTimes(self, wateringTimes, period, minTemp):
         
@@ -606,20 +613,30 @@ class PlantCare(object):
             
             self.temperatureProbe.measureIt()                    
             airTemperature = self.temperatureProbe.temperature
-            humidity = self.temperatureProbe.humidity              
-                
-                
-            self.display.set_button_2_led(True)   
-            time.sleep(0.5)    
-            self.display.set_button_2_led(False)
+            humidity = self.temperatureProbe.humidity               
     
             state = self.display.read_button(1)
             if state == True:
                 print("button 1 pressed")
-                if (self.light.status() == OnOffState.OFF):
-                   self.light.setState(OnOffState.ON)
+                
+                # Toggle the fan and hold it in MANUAL so setFan/auto control are ignored
+                if self.fan.isOn():
+                    self.fan.setState(OnOffState.OFF)
+                    self.display.set_button_1_led(False)
                 else:
-                   self.light.setState(OnOffState.OFF)                    
+                    self.fan.setState(OnOffState.ON)
+                    self.display.set_button_1_led(True)
+                    
+                self.fan.setState(OnOffState.MANUAL)
+                self.display.set_button_2_led(True)                
+            
+            if self.display.read_button(2) == True:
+                print("button 2 pressed")
+                
+                # Release manual mode: setFan and auto control work again
+                self.fan.setState(OnOffState.AUTO)
+                self.display.set_button_1_led(False)
+                self.display.set_button_2_led(False)
                     
             self.showData(airTemperature, humidity)            
             
@@ -660,4 +677,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
 
