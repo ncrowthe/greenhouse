@@ -165,6 +165,7 @@ app.post('/light', async (req, res) => {
         originalDoc.wateringTimes[1],
         originalDoc.wateringTimes[2]
       ],
+      "wateringDays": originalDoc.wateringDays,
       "windowState": originalDoc.windowState,
       "windowRun": originalDoc.windowRun,
       "windowPause": originalDoc.windowPause,
@@ -221,6 +222,7 @@ app.post('/heat', async (req, res) => {
         originalDoc.wateringTimes[1],
         originalDoc.wateringTimes[2]
       ],
+      "wateringDays": originalDoc.wateringDays,
       "windowState": originalDoc.windowState,
       "windowRun": originalDoc.windowRun,
       "windowPause": originalDoc.windowPause,
@@ -277,6 +279,8 @@ app.post('/water', async (req, res) => {
         inputDoc.timeHH2,
         inputDoc.timeHH3
       ],
+      // List of selected days, 0=Monday ... 6=Sunday
+      "wateringDays": [0, 1, 2, 3, 4, 5, 6].filter(day => inputDoc['day' + day]),
       "windowState": originalDoc.windowState,
       "windowRun": originalDoc.windowRun,
       "windowPause": originalDoc.windowPause,
@@ -333,6 +337,7 @@ app.post('/pump', async (req, res) => {
         originalDoc.wateringTimes[1],
         originalDoc.wateringTimes[2]
       ],
+      "wateringDays": originalDoc.wateringDays,
       "windowState": originalDoc.windowState,
       "windowRun": originalDoc.windowRun,
       "windowPause": originalDoc.windowPause,
@@ -390,6 +395,7 @@ app.post('/fan', async (req, res) => {
         originalDoc.wateringTimes[1],
         originalDoc.wateringTimes[2]
       ],
+      "wateringDays": originalDoc.wateringDays,
       "windowState": originalDoc.windowState,
       "windowRun": originalDoc.windowRun,
       "windowPause": originalDoc.windowPause,
@@ -446,6 +452,7 @@ app.post('/vent', async (req, res) => {
         originalDoc.wateringTimes[1],
         originalDoc.wateringTimes[2]
       ],
+      "wateringDays": originalDoc.wateringDays,
       "windowState": inputDoc.windowState,
       "windowRun": inputDoc.windowRun,
       "windowPause": inputDoc.windowPause,
@@ -502,6 +509,7 @@ app.post('/humidity', async (req, res) => {
         originalDoc.wateringTimes[1],
         originalDoc.wateringTimes[2]
       ],
+      "wateringDays": originalDoc.wateringDays,
       "windowState": originalDoc.windowState,
       "windowRun": originalDoc.windowRun,
       "windowPause": originalDoc.windowPause,
@@ -562,6 +570,7 @@ app.post('/timelapse', async (req, res) => {
         originalDoc.wateringTimes[1],
         originalDoc.wateringTimes[2]
       ],
+      "wateringDays": originalDoc.wateringDays,
       "windowState": originalDoc.windowState,
       "windowRun": originalDoc.windowRun,
       "windowPause": originalDoc.windowPause,
@@ -615,6 +624,7 @@ app.post('/config', async (req, res) => {
       inputDoc.wateringTimes[1],
       inputDoc.wateringTimes[2]
     ],
+    "wateringDays": inputDoc.wateringDays,
     "windowState": inputDoc.windowState,
     "windowRun": inputDoc.windowRun,
     "windowPause": inputDoc.windowPause,
@@ -675,6 +685,7 @@ app.get('/config', async (req, res) => {
         12,
         18
       ],
+      "wateringDays": [],
       "windowState": "OFF",
       "windowRun": 0,
       "windowPause": 0,

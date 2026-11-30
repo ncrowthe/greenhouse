@@ -373,7 +373,28 @@ components:
         timeHH2:
           type: integer  
         timeHH3:
-          type: integer            
+          type: integer
+        day0:
+          type: boolean
+          description: Water on Monday
+        day1:
+          type: boolean
+          description: Water on Tuesday
+        day2:
+          type: boolean
+          description: Water on Wednesday
+        day3:
+          type: boolean
+          description: Water on Thursday
+        day4:
+          type: boolean
+          description: Water on Friday
+        day5:
+          type: boolean
+          description: Water on Saturday
+        day6:
+          type: boolean
+          description: Water on Sunday
     ConfigRequest:
       type: object
       properties:
@@ -399,6 +420,14 @@ components:
             type: number
           minItems: 3
           maxItems: 3
+        wateringDays:
+          type: array
+          description: List of days to water, 0=Monday ... 6=Sunday
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          maxItems: 7
         windowState:
           $ref: '#/components/schemas/WindowState'
         temperatureRange:

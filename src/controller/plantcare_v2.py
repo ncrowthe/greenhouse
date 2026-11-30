@@ -57,7 +57,7 @@ class OnOffController:
         
         self.state = state          
         
-        print('**Set state:' + str(self.state) + "->" + str(state))        
+        #print('**Set state:' + str(self.state) + "->" + str(state))        
         
         if (state == OnOffState.ON):
             self.on()
@@ -281,11 +281,11 @@ class Vent(object):
 
         # Return if delay time not met
         modulus = count % self.PAUSE_SECS
-        print("Count %s, Pause: %s, Modulus %s " %(count, self.PAUSE_SECS, modulus) )           
+        #print("Count %s, Pause: %s, Modulus %s " %(count, self.PAUSE_SECS, modulus) )           
         if (VentState.AUTO == self.status()) and (modulus != 0):
             # Sleep for pause interval
             remaining = self.PAUSE_SECS - modulus
-            print("Remaining time %s " %remaining )
+            #print("Remaining time %s " %remaining )
             statusLight.setVentDwellStatus()
             return
            
@@ -408,24 +408,24 @@ class Fan(OnOffController):
     
     def toggle(self):
         # Three state toggle: auto -> manual on -> manual off -> auto
-        # MANUAL holds the relay as is, so setFan/auto control are ignored
-        # Returns True if the fan is left in manual mode
+        # MANUAL holds the relay as is, so setPump/auto control are ignored
+        # Returns True if the pump is left in manual mode
+
         if self.status() == OnOffState.AUTO:
-            # auto -> manual on
-            self.setState(OnOffState.ON)
+            # manual off -> on
+            self.setState(OnOffState.ON)            
             self.setState(OnOffState.MANUAL_ON)
             return True
-        
+
         if self.status() == OnOffState.MANUAL_ON:
-            # manual on -> manual off
+            # manual on -> auto
             self.setState(OnOffState.OFF)
             self.setState(OnOffState.MANUAL_OFF)
-            return True
+            return True       
         
-        if self.status() == OnOffState.MANUAL_OFF:        
-            # manual off -> auto
-            self.setState(OnOffState.AUTO)
-            return False
+        # auto (or any other state, e.g. ON/OFF set remotely) -> manual on
+        self.setState(OnOffState.AUTO)
+        return False
      
     def control(self, temperature, maxTemperature):
         
@@ -453,7 +453,7 @@ class Pump(SolenoidController):
 
     # Days of the week to water on
     # [0, 2, 4] waters on Monday, Wednesday and Friday. Days are numbered 0 = Monday through 6 = Sunday
-    WATERING_DAYS = [0, 2, 6]
+    WATERING_DAYS = [0, 1, 2, 3, 4, 5, 6]
 
     # Hours of the day to turn on
     WATERING_TIMES = [6, 12, 18]
@@ -469,6 +469,7 @@ class Pump(SolenoidController):
         # Work the weekday out from the date registers (BCD) as the clock's
         # own day-of-week register is not set by Clock.set_time()
         t = rtc.getDateTime()
+        
         day = int("%02x" % (t[4] & 0x3F))
         month = int("%02x" % (t[5] & 0x1F))
         year = 2000 + int("%02x" % t[6])
@@ -503,7 +504,8 @@ class Pump(SolenoidController):
                 PUMP_OFF_TIME = time.mktime((2000, 1, 1, PUMP_ON_HOUR, self.WATERING_DURATION, 0, 0, 0))                   
                     
                 if (rtc.timeInRange(PUMP_ON_TIME, PUMP_OFF_TIME)):
-                    print("Pump on: " + str(PUMP_ON_HOUR)+ "h for " + str(self.WATERING_DURATION) + "s")
+                    print("Pump on " + str(PUMP_ON_HOUR)+ "h window " + str(self.WATERING_DURATION) + "m")
+                    print("Time: " + rtc.getDateTimeStr())                    
                     self.setState(OnOffState.ON)          
                     self.setState(OnOffState.AUTO)
                     return
@@ -512,7 +514,8 @@ class Pump(SolenoidController):
                 PUMP_OFF_TIME2 = time.mktime((2000, 1, 1, PUMP_ON_HOUR, OFF_WINDOW, 0, 0, 0))                   
                 
                 if (rtc.timeInRange(PUMP_OFF_TIME, PUMP_OFF_TIME2)):
-                    print("Pump off: " + str(PUMP_ON_HOUR)+ "h for " + str(OFF_WINDOW) + "s")
+                    print("Pump off " + str(PUMP_ON_HOUR)+ "h window " + str(OFF_WINDOW) + "m")
+                    print("Time: " + rtc.getDateTimeStr())                    
                     self.setState(OnOffState.OFF)          
                     self.setState(OnOffState.AUTO)
                     return                
@@ -526,7 +529,7 @@ class Pump(SolenoidController):
             # manual off -> on
             self.setState(OnOffState.ON)            
             self.setState(OnOffState.MANUAL_ON)
-            return False
+            return True
 
         if self.status() == OnOffState.MANUAL_ON:
             # manual on -> auto
@@ -536,7 +539,7 @@ class Pump(SolenoidController):
         
         # auto (or any other state, e.g. ON/OFF set remotely) -> manual on
         self.setState(OnOffState.AUTO)
-        return True
+        return False
      
     def setTimes(self, wateringTimes, period, minTemp, wateringDays=None):
         self.WATERING_TIMES = wateringTimes
@@ -545,6 +548,7 @@ class Pump(SolenoidController):
         if isinstance(wateringDays, int):
             wateringDays = [wateringDays]
         self.WATERING_DAYS = wateringDays
+        print("Watering days set to " + str(self.WATERING_DAYS))
        
             
 """
@@ -674,14 +678,15 @@ class PlantCare(object):
     
     def setPump(self, state):
         # Ignored while in manual mode 
-        if self.pump.status()  == OnOffState.MANUAL_ON or self.pump.status() == OnOffState.MANUAL_OFF:
+        if self.pump.status() == OnOffState.MANUAL_ON or self.pump.status() == OnOffState.MANUAL_OFF:
             print("setPump ignored: pump in manual mode")
             return        
         self.pump.setState(state)
         
     def setFan(self, state):
-        # Ignored while in manual mode 
-        if self.fan.status()  == OnOffState.MANUAL_ON or self.windows.status() == OnOffState.MANUAL_OFF:
+        # Ignored while in manual mode
+        print("**Fan: " + self.fan.status())
+        if self.fan.status()  == OnOffState.MANUAL_ON or self.fan.status() == OnOffState.MANUAL_OFF:
             print("setFan ignored: fan in manual mode")
             return
         self.fan.setState(state)

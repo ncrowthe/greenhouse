@@ -5,8 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { Knob } from 'primereact/knob';
 const config = require('../config/config.js');
 import { IoRainyOutline } from 'react-icons/io5';
-import { Button, Grid, Column, Slider } from '@carbon/react';
-import { Dropdown } from 'primereact/dropdown';
+import { Button, Grid, Column, Slider, CheckboxGroup, Checkbox } from '@carbon/react';
 import '@carbon/charts-react/styles.css';
 const endpoints = require('../config/endpoints.js');
 
@@ -14,13 +13,17 @@ function Water() {
   const [pumpState, setPumpState] = useState('OFF');
   const [pumpOnDuration, setPumpOnDuration] = useState(0);
 
-  const [pumpOnDay0, setPumpOnDay0] = useState(0);    
-  const [pumpOnDay1, setPumpOnDay1] = useState(0);
-  const [pumpOnDay2, setPumpOnDay2] = useState(0);
-  const [pumpOnDay3, setPumpOnDay3] = useState(0);
-  const [pumpOnDay4, setPumpOnDay4] = useState(0);
-  const [pumpOnDay5, setPumpOnDay5] = useState(0);
-  const [pumpOnDay6, setPumpOnDay6] = useState(0);
+  const [pumpOnTime1, setPumpOnTime1] = useState(0);    
+  const [pumpOnTime2, setPumpOnTime2] = useState(0); 
+  const [pumpOnTime3, setPumpOnTime3] = useState(0); 
+
+  const [pumpOnDay0, setPumpOnDay0] = useState(false);    
+  const [pumpOnDay1, setPumpOnDay1] = useState(false);
+  const [pumpOnDay2, setPumpOnDay2] = useState(false);
+  const [pumpOnDay3, setPumpOnDay3] = useState(false);
+  const [pumpOnDay4, setPumpOnDay4] = useState(false);
+  const [pumpOnDay5, setPumpOnDay5] = useState(false);
+  const [pumpOnDay6, setPumpOnDay6] = useState(false);
   
   const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
   const [loading, setLoading] = useState(true);
@@ -48,6 +51,13 @@ function Water() {
       timeHH1: pumpOnTime1,
       timeHH2: pumpOnTime2,
       timeHH3: pumpOnTime3,
+      day0: pumpOnDay0,
+      day1: pumpOnDay1,
+      day2: pumpOnDay2,
+      day3: pumpOnDay3,
+      day4: pumpOnDay4,
+      day5: pumpOnDay5,
+      day6: pumpOnDay6
     });
 
     console.log('Send: ' + JSON.stringify(configData));
@@ -66,6 +76,14 @@ function Water() {
           setPumpOnTime1(configData.wateringTimes[0]);
           setPumpOnTime2(configData.wateringTimes[1]);
           setPumpOnTime3(configData.wateringTimes[2]);
+          const days = configData.wateringDays || [];
+          setPumpOnDay0(days.includes(0));
+          setPumpOnDay1(days.includes(1));
+          setPumpOnDay2(days.includes(2));
+          setPumpOnDay3(days.includes(3));
+          setPumpOnDay4(days.includes(4));
+          setPumpOnDay5(days.includes(5));
+          setPumpOnDay6(days.includes(6));
         }
       })
       .catch((err) => {
@@ -245,7 +263,7 @@ function Water() {
           <br></br>
 
           <div>
-            <h4>T1:</h4>
+            T1:
             <Knob
               value={pumpOnTime1}
               onChange={(e) => setPumpOnTime1(e.value)}
@@ -256,7 +274,7 @@ function Water() {
               rangeColor="lightgray"
             />
 
-            <h4>T2:</h4>
+            T2:
             <Knob
               value={pumpOnTime2}
               onChange={(e) => setPumpOnTime2(e.value)}
@@ -267,7 +285,7 @@ function Water() {
               rangeColor="lightgray"
             />
 
-            <h4>T3:</h4>
+            T3:
             <Knob
               value={pumpOnTime3}
               onChange={(e) => setPumpOnTime3(e.value)}
@@ -280,6 +298,59 @@ function Water() {
           </div>
           <br></br>
           <br></br>
+            <h4>Days of week:</h4>
+            <CheckboxGroup
+              helperText=""
+              invalidText="Invalid message goes here"
+              legendText=""
+              orientation="horizontal"
+              warnText="Warning message goes here"
+            >
+            <Checkbox
+              id="checkbox-0"
+              labelText="Monday"
+              onChange={(_, { checked }) => setPumpOnDay0(checked)}              
+              checked={pumpOnDay0}
+            />
+            <Checkbox
+              id="checkbox-1"
+              labelText="Tuesday"
+              onChange={(_, { checked }) => setPumpOnDay1(checked)}              
+              checked={pumpOnDay1}
+            />
+            <Checkbox
+              id="checkbox-2"
+              labelText="Wednesday"
+              onChange={(_, { checked }) => setPumpOnDay2(checked)}              
+              checked={pumpOnDay2}
+            />
+            <Checkbox
+              id="checkbox-3"
+              labelText="Thursday"
+              onChange={(_, { checked }) => setPumpOnDay3(checked)}              
+              checked={pumpOnDay3}
+            />
+            <Checkbox
+              id="checkbox-4"
+              labelText="Friday"
+              onChange={(_, { checked }) => setPumpOnDay4(checked)}              
+              checked={pumpOnDay4}
+            />
+            <Checkbox
+              id="checkbox-5"
+              labelText="Saturday"
+              onChange={(_, { checked }) => setPumpOnDay5(checked)}              
+              checked={pumpOnDay5}
+            />
+            <Checkbox
+              id="checkbox-6"
+              labelText="Sunday"
+              onChange={(_, { checked }) => setPumpOnDay6(checked)}              
+              checked={pumpOnDay6}
+            />                                                
+          </CheckboxGroup>
+          <br></br>
+          <br></br>          
           <h4>Duration (Minutes):</h4>
           <Slider
             ariaLabelInput="Lower bound"
