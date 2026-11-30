@@ -15,7 +15,7 @@ class Clock(object):
 #  The register value is the binary-coded decimal (BCD) format
 #  sec min hour week day month year
     NowTime = b'\x00\x45\x13\x02\x24\x05\x21'
-    w  = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    w  = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
     address = 0x68
     start_reg = 0x00
     alarm1_reg = 0x07
@@ -54,7 +54,7 @@ class Clock(object):
 
         except Exception as e:
             print(e)  
-            raise HardwareError("DS18B20 Temperature Probe", 100)        
+            raise HardwareError("RTC", 100)        
     
     def getDateTime(self):      
         try: 
@@ -91,7 +91,8 @@ class Clock(object):
         f = t[5]&0x1F  #month
         
         #datetimestr = "20%x/%02x/%02x %02x:%02x:%02x %s" %(t[6],t[5],t[4],t[2],t[1],t[0],self.w[t[3]-1])
-        datetimestr = "20%x/%02x/%02x %02x:%02x:%02x" %(t[6],t[5],t[4],t[2],t[1],t[0])
+        dayOfWeek = self.w[d]
+        datetimestr = dayOfWeek + " 20%x/%02x/%02x %02x:%02x:%02x" %(t[6],t[5],t[4],t[2],t[1],t[0])
         
         return datetimestr
 
