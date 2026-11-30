@@ -1,13 +1,10 @@
 import sys
 import network
-import socket
 import time
 from requests import post, get
 import json
 import gc
-import machine
-
-from plantcare_v2 import PlantCare, WindowState, OnOffState
+from plantcare_v2 import PlantCare
 from StatusLight import StatusLight
 
 #GREENHOUSE_DATASERVICE = 'http://192.168.0.207:3000' 
@@ -205,10 +202,10 @@ class PlantServer(object):
         plantCare.setWindow(windowState)  # must be same as PlantCare.WindowState
         
         windowRun = doc["windowRun"]
-        plantCare.setWindowRun(windowRun)  # must be same as PlantCare.WindowState
+        plantCare.setWindowRun(windowRun)  # mins to run
         
         windowPause = doc["windowPause"]
-        plantCare.setWindowPause(windowPause)  # must be same as PlantCare.WindowState        
+        plantCare.setWindowPause(windowPause)  # mins to pause     
         
         pumpState = doc["pumpState"]
         plantCare.setPump(pumpState)  # must be same as PlantCare.OnOffState
@@ -222,7 +219,8 @@ class PlantServer(object):
         wateringPeriod = doc["wateringDuration"]  	# minutes
         wateringTimes = doc["wateringTimes"]  		# list of three start times in 24H format
         wateringMinTemp = 5       					# Not implemented
-        plantCare.setWateringTimes(wateringTimes, wateringPeriod, wateringMinTemp)        
+        wateringDays = doc.get("wateringDays")  	# optional list of days, 0=Monday ... 6=Sunday. Missing = every day
+        plantCare.setWateringTimes(wateringTimes, wateringPeriod, wateringMinTemp, wateringDays)
             
  # This function is used to log data from the plant care system. 
     # It attempts to connect to the network, retrieve system time,  temperature, humidity, 

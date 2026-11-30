@@ -13,9 +13,15 @@ const endpoints = require('../config/endpoints.js');
 function Water() {
   const [pumpState, setPumpState] = useState('OFF');
   const [pumpOnDuration, setPumpOnDuration] = useState(0);
-  const [pumpOnTime1, setPumpOnTime1] = useState(0);
-  const [pumpOnTime2, setPumpOnTime2] = useState(0);
-  const [pumpOnTime3, setPumpOnTime3] = useState(0);
+
+  const [pumpOnDay0, setPumpOnDay0] = useState(0);    
+  const [pumpOnDay1, setPumpOnDay1] = useState(0);
+  const [pumpOnDay2, setPumpOnDay2] = useState(0);
+  const [pumpOnDay3, setPumpOnDay3] = useState(0);
+  const [pumpOnDay4, setPumpOnDay4] = useState(0);
+  const [pumpOnDay5, setPumpOnDay5] = useState(0);
+  const [pumpOnDay6, setPumpOnDay6] = useState(0);
+  
   const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState();
