@@ -4,21 +4,20 @@ import React, { useState, useEffect } from 'react';
 import { Knob } from 'primereact/knob';
 import { WiHumidity } from 'react-icons/wi';
 import { Button, Grid, Column } from '@carbon/react';
-import { Dropdown } from 'primereact/dropdown';
 import '@carbon/charts-react/styles.css';
-const endpoints = require('../config/endpoints.js');
 const config = require('../config/config.js');
+const endpoints = require('../config/endpoints.js');
 
 function Humidity() {
   const [lowHumidity, setLowHumidity] = useState('0');
   const [humidifier, sethumidifier] = useState('OFF');
   const [loading, setLoading] = useState(true);
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
   const [error, setError] = useState();
 
-  const setEnv = async (event) => {
+  const setGrowEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setGrowEnv(event);
     setLoading(true);
     await getConfigData(event);
     setLoading(false);
@@ -44,18 +43,17 @@ function Humidity() {
   };
 
   async function getConfigData(selectedEnv) {
-    await config
-      .getConfigData(selectedEnv)
-      .then((configData) => {
-        if (configData) {
-          setLowHumidity(configData.humidityRange[0]);
-          sethumidifier(configData.humidifierState);
-        }
-      })
-      .catch((err) => {
-        console.log(err);
-        return <Grid className="config-page">Error</Grid>;
-      });
+    try {
+      const configData = await config.getConfigData(selectedEnv);
+      console.log('Config*******' + JSON.stringify(configData));
+      if (configData) {
+        setLowHumidity("50"); // configData.humidityRange[0]);
+        sethumidifier(configData.humidifierState);
+      }
+    } catch (err) {
+      console.log(err);
+      return <Grid className="config-page">Error</Grid>;
+    }
 
     setLoading(false);
   }
@@ -194,12 +192,12 @@ function Humidity() {
     <Grid>
       <Column lg={16} md={8} sm={4} className="landing-page__banner">
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          {config.getEnvs().map((env) => (
+          {config.getGrowEnvs().map((env) => (
             <button
               key={env.id}
               onClick={() => {
                 setSelectedEnv(env);
-                setEnv(env);
+                setGrowEnv(env);
               }}
               style={{
                 padding: '16px 32px',
@@ -234,7 +232,7 @@ function Humidity() {
             onChange={(e) => setLowHumidity(e.value)}
             min={5}
             max={100}
-            valueTemplate={'{value}%'}
+            valueTemplate={'{value}C'}
             valueColor="blue"
             rangeColor="lightgray"
           />

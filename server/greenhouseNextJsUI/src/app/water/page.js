@@ -25,13 +25,13 @@ function Water() {
   const [pumpOnDay5, setPumpOnDay5] = useState(false);
   const [pumpOnDay6, setPumpOnDay6] = useState(false);
   
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState();
 
-  const setEnv = async (event) => {
+  const setGrowEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setGrowEnv(event);
     setLoading(true);
     await getConfigData(event);
     setLoading(false);
@@ -228,12 +228,12 @@ function Water() {
     <Grid>
       <Column lg={16} md={8} sm={4} className="landing-page__banner">
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          {config.getEnvs().map((env) => (
+          {config.getGrowEnvs().map((env) => (
             <button
               key={env.id}
               onClick={() => {
                 setSelectedEnv(env);
-                setEnv(env);
+                setGrowEnv(env);
               }}
               style={{
                 padding: '16px 32px',

@@ -26,11 +26,11 @@ function ChartPage() {
   const [vpdChecked, setVpdChecked] = useState(false);
   const [co2Checked, setCo2Checked] = useState(false);
   const [luxChecked, setLuxChecked] = useState(false);
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
 
-  const setEnv = async (event) => {
+  const setGrowEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setGrowEnv(event);
     setLoading(true);
     await getTelemetryData();
     setLoading(false);
@@ -41,7 +41,7 @@ function ChartPage() {
       endpoints.getEndpoint() +
       endpoints.dataService +
       '?id=zone' +
-      config.getEnv().id;
+      config.getGrowEnv().id;
     await fetch(telemetryEndpoint, {
       method: 'get',
       headers: {
@@ -230,12 +230,12 @@ function ChartPage() {
       <Column lg={16} md={8} sm={4} className="landing-page__banner">
         <h1>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            {config.getEnvs().map((env) => (
+            {config.getGrowEnvs().map((env) => (
               <button
                 key={env.id}
                 onClick={() => {
                   setSelectedEnv(env);
-                  setEnv(env);
+                  setGrowEnv(env);
                 }}
                 style={{
                   padding: '16px 32px',

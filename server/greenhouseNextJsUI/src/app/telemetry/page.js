@@ -133,7 +133,7 @@ function TelemetryPage() {
   const [error, setError] = useState();
   const [rows, setRows] = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
   const [maxViolationTemp, setMaxViolationTemp] = useState(30.0);
   const [minViolationTemp, setMinViolationTemp] = useState(4.0);
   const [showSettings, setShowSettings] = useState(false);
@@ -147,9 +147,9 @@ function TelemetryPage() {
     if (savedMinTemp) setMinViolationTemp(parseFloat(savedMinTemp));
   }, []);
 
-  const setEnv = async (event) => {
+  const setGrowEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setGrowEnv(event);
     setFirstRowIndex(0);
     setLoading(true);
     await getData();
@@ -171,7 +171,7 @@ function TelemetryPage() {
       endpoints.getEndpoint() +
       endpoints.dataService +
       '?id=zone' +
-      config.getEnv().id;
+      config.getGrowEnv().id;
     await fetch(telemetryEndpoint, {
       method: 'get',
       headers: {
@@ -231,12 +231,12 @@ function TelemetryPage() {
             alignItems: 'center',
           }}
         >
-          {config.getEnvs().map((env) => (
+          {config.getGrowEnvs().map((env) => (
             <button
               key={env.id}
               onClick={() => {
                 setSelectedEnv(env);
-                setEnv(env);
+                setGrowEnv(env);
               }}
               style={{
                 padding: '16px 32px',
