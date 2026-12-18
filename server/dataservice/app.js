@@ -132,6 +132,7 @@ app.get('/docs', async (req, res) => {
 })
 
 // ///////////////////// Set Light ////////////////////
+// Updates the greenhouse light state and on/off schedule for the device.
 app.post('/light', async (req, res) => {
 
   const id = checkId(req, res)
@@ -150,8 +151,8 @@ app.post('/light', async (req, res) => {
     const newDoc = {
       "lightState": inputDoc.lightState,
       "lightOnOff": [
-        inputDoc.lightOnHH,
-        inputDoc.lightOffHH
+        inputDoc.lightOnHH != undefined ? inputDoc.lightOnHH : originalDoc.lightOnOff[0],
+        inputDoc.lightOffHH != undefined ? inputDoc.lightOffHH : originalDoc.lightOnOff[1]
       ],
       "pumpState": originalDoc.pumpState,
       "fanState": originalDoc.fanState,
