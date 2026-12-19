@@ -1,26 +1,47 @@
 const { ResponseCookies } = require('next/dist/compiled/@edge-runtime/cookies');
 const endpoints = require('./endpoints.js');
 
-var environments = [
-  { name: 'Polytunnel', id: '1' },
-  { name: 'Greenhouse', id: '2' },
-  { name: 'Allotment', id: '3' },
-  { name: 'Garden', id: '4' },
+var growEnvironments = [
+  { name: 'Greenhouse', id: '1' },
+  { name: 'Growtent', id: '2' },
+  { name: 'Polytunnel', id: '3' },  
 ];
 
-exports.getEnvs = function getEnvs() {
-  return environments;
+var camEnvironments = [
+  { name: 'Porch', id: '1' },
+  { name: 'Drive', id: '2' },
+  { name: 'Allotment', id: '3' },
+  { name: 'Growtent', id: '4' },
+];
+
+exports.getGrowEnvs = function getGrowEnvs() {
+  return growEnvironments;
 };
 
-// Global read/write zone
-let env = environments[0];
-const getEnv = () => env;
-const setEnv = (value) => {
-  env = value;
+exports.getCamEnvs = function getCamEnvs() {
+  return camEnvironments;
 };
 
-exports.getEnv = getEnv;
-exports.setEnv = setEnv;
+// Global read/write grow zone
+let growEnv = growEnvironments[0];
+const getGrowEnv = () => growEnv;
+const setGrowEnv = (value) => {
+  growEnv = value;
+};
+
+exports.getGrowEnv = getGrowEnv;
+exports.setGrowEnv = setGrowEnv;
+
+// Global read/write Cam zone
+let camEnv = camEnvironments[0];
+const getCamEnv = () => camEnv;
+const setCamEnv = (value) => {
+  camEnv = value;
+};
+
+exports.getCamEnv = getCamEnv;
+exports.setCamEnv = setCamEnv;
+
 
 exports.getConfigData = async function getConfigData(selectedEnv) {
   const configEndpoint =

@@ -1,18 +1,15 @@
 import sys
 import network
-import socket
 import time
 from requests import post, get
 import json
 import gc
-import machine
-
-from plantcare_v2 import PlantCare, WindowState, OnOffState
+from plantcare_v2 import PlantCare
 from StatusLight import StatusLight
 
 #GREENHOUSE_DATASERVICE = 'http://192.168.0.207:3000' 
 GREENHOUSE_DATASERVICE = 'http://86.4.208.162'
-DEVICE_NAME = "zone3"
+DEVICE_NAME = "zone1"
 
 
 """
@@ -23,8 +20,12 @@ The program also includes a function to display an error message with a specific
 """
 class PlantServer(object):
     
-    ssid = 'MIFI_3880'
-    password = None    
+    ssid = 'STRONG_Repeater'
+    password = 'Porker01!'
+    #ssid = "Nigel’s iPhone"
+    #password = 'Porker01!'     
+    #ssid = 'MIFI_3880'
+    #password = None    
     ipAddress = "ERR"
         
     def __init__(self):
@@ -201,10 +202,10 @@ class PlantServer(object):
         plantCare.setWindow(windowState)  # must be same as PlantCare.WindowState
         
         windowRun = doc["windowRun"]
-        plantCare.setWindowRun(windowRun)  # must be same as PlantCare.WindowState
+        plantCare.setWindowRun(windowRun)  # mins to run
         
         windowPause = doc["windowPause"]
-        plantCare.setWindowPause(windowPause)  # must be same as PlantCare.WindowState        
+        plantCare.setWindowPause(windowPause)  # mins to pause     
         
         pumpState = doc["pumpState"]
         plantCare.setPump(pumpState)  # must be same as PlantCare.OnOffState
@@ -218,7 +219,8 @@ class PlantServer(object):
         wateringPeriod = doc["wateringDuration"]  	# minutes
         wateringTimes = doc["wateringTimes"]  		# list of three start times in 24H format
         wateringMinTemp = 5       					# Not implemented
-        plantCare.setWateringTimes(wateringTimes, wateringPeriod, wateringMinTemp)        
+        wateringDays = doc.get("wateringDays")  	# optional list of days, 0=Monday ... 6=Sunday. Missing = every day
+        plantCare.setWateringTimes(wateringTimes, wateringPeriod, wateringMinTemp, wateringDays)
             
  # This function is used to log data from the plant care system. 
     # It attempts to connect to the network, retrieve system time,  temperature, humidity, 
@@ -345,4 +347,5 @@ def main():
         #machine.reset()
 
 main()
+
 

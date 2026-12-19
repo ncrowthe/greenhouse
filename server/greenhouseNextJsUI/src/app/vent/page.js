@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Knob } from 'primereact/knob';
-import { BiVent } from 'react-icons/bi';
+import { LuAirVent } from "react-icons/lu";
 import { Button, Grid, Column } from '@carbon/react';
 import '@carbon/charts-react/styles.css';
 const config = require('../config/config.js');
@@ -12,13 +12,13 @@ function Vent() {
   const [vent, setVent] = useState('DOWN');
   const [ventRun, setVentRun] = useState('0');
   const [ventPause, setVentPause] = useState(0);
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState();
 
-  const setEnv = async (event) => {
+  const setGrowEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setGrowEnv(event);
     setLoading(true);
     await getConfigData(event);
     setLoading(false);
@@ -83,7 +83,7 @@ function Vent() {
       <div>
         <Button
           kind="primary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventOpen"
           name="ventOpen"
           value="OPEN"
@@ -94,7 +94,7 @@ function Vent() {
         </Button>
         <Button
           kind="tertiary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventClosed"
           name="ventClosed"
           value="CLOSED"
@@ -105,7 +105,7 @@ function Vent() {
         </Button>
         <Button
           kind="tertiary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventAuto"
           name="ventAuto"
           value="AUTO"
@@ -121,7 +121,7 @@ function Vent() {
       <div>
         <Button
           kind="tertiary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventOpen"
           name="ventOpen"
           value="OPEN"
@@ -132,7 +132,7 @@ function Vent() {
         </Button>
         <Button
           kind="primary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventClosed"
           name="ventClosed"
           value="CLOSED"
@@ -143,7 +143,7 @@ function Vent() {
         </Button>
         <Button
           kind="tertiary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventAuto"
           name="ventAuto"
           value="AUTO"
@@ -159,7 +159,7 @@ function Vent() {
       <div>
         <Button
           kind="tertiary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventOpen"
           name="ventOpen"
           value="OPEN"
@@ -170,7 +170,7 @@ function Vent() {
         </Button>
         <Button
           kind="tertiary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventClosed"
           name="ventClosed"
           value="CLOSED"
@@ -181,7 +181,7 @@ function Vent() {
         </Button>
         <Button
           kind="primary"
-          renderIcon={BiVent}
+          renderIcon={LuAirVent}
           inputid="ventAuto"
           name="ventAuto"
           value="AUTO"
@@ -198,12 +198,12 @@ function Vent() {
     <Grid>
       <Column lg={16} md={8} sm={4} className="landing-page__banner">
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          {config.getEnvs().map((env) => (
+          {config.getGrowEnvs().map((env) => (
             <button
               key={env.id}
               onClick={() => {
                 setSelectedEnv(env);
-                setEnv(env);
+                setGrowEnv(env);
               }}
               style={{
                 padding: '16px 32px',

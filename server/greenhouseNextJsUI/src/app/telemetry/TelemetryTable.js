@@ -19,7 +19,7 @@ import { useState } from 'react';
 const config = require('../config/config.js');
 
 const TelemetryTable = ({ rows, headers }) => {
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
 
   const getRowDescription = (rowId) => {
     const row = rows.find(({ id }) => id === rowId);

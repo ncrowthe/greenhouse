@@ -12,10 +12,10 @@ class Lcd(object):
     def __init__(self):
         
         #  I2C Settings
-        I2C_FREQ = 100000 #400000
+        I2C_FREQ = 10000 #400000
         I2C_PORT = 0
-        I2C_SDA = 8
-        I2C_SCL = 9
+        I2C_SDA = 0
+        I2C_SCL = 1
     
         # setup the I2C communication for the LCD display
         self.bus = I2C(I2C_PORT, scl=Pin(I2C_SCL), sda=Pin(I2C_SDA), freq=I2C_FREQ)

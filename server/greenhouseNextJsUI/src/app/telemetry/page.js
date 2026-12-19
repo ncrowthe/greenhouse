@@ -133,7 +133,7 @@ function TelemetryPage() {
   const [error, setError] = useState();
   const [rows, setRows] = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
   const [maxViolationTemp, setMaxViolationTemp] = useState(30.0);
   const [minViolationTemp, setMinViolationTemp] = useState(4.0);
   const [showSettings, setShowSettings] = useState(false);
@@ -147,9 +147,10 @@ function TelemetryPage() {
     if (savedMinTemp) setMinViolationTemp(parseFloat(savedMinTemp));
   }, []);
 
-  const setEnv = async (event) => {
+  const setGrowEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setGrowEnv(event);
+    setFirstRowIndex(0);
     setLoading(true);
     await getData();
     setLoading(false);
@@ -170,7 +171,7 @@ function TelemetryPage() {
       endpoints.getEndpoint() +
       endpoints.dataService +
       '?id=zone' +
-      config.getEnv().id;
+      config.getGrowEnv().id;
     await fetch(telemetryEndpoint, {
       method: 'get',
       headers: {
@@ -230,12 +231,12 @@ function TelemetryPage() {
             alignItems: 'center',
           }}
         >
-          {config.getEnvs().map((env) => (
+          {config.getGrowEnvs().map((env) => (
             <button
               key={env.id}
               onClick={() => {
                 setSelectedEnv(env);
-                setEnv(env);
+                setGrowEnv(env);
               }}
               style={{
                 padding: '16px 32px',
@@ -371,11 +372,15 @@ function TelemetryPage() {
       )}
 
       <Column lg={16} md={8} sm={4} className="repo-page__r1">
-        <TelemetryTable headers={headers} rows={rows} />
+        <TelemetryTable
+          headers={headers}
+          rows={rows.slice(firstRowIndex, firstRowIndex + currentPageSize)}
+        />
         <Pagination
           totalItems={rows.length}
           backwardText="Previous page"
           forwardText="Next page"
+          page={rows.length > 0 ? Math.floor(firstRowIndex / currentPageSize) + 1 : 1}
           pageSize={currentPageSize}
           pageSizes={[5, 10, 15, 25]}
           itemsPerPageText="Items per page"

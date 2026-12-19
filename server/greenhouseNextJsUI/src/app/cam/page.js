@@ -10,11 +10,11 @@ function CamPage(id) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState();
   const [photos, setphotos] = useState(null);
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedCamEnv, setSelectedCamEnv] = useState(config.getCamEnv());
 
-  const setEnv = async (event) => {
+  const setCamEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setCamEnv(event);
     setLoading(true);
     setphotos(null);
     await getPhotos(event.id, setphotos);
@@ -38,7 +38,7 @@ function CamPage(id) {
     console.log('**CAM ID: ' + id);
 
     const camEndpoint =
-      endpoints.getEndpoint() + endpoints.photoService + '?camId=cam' + id;
+      endpoints.getEndpoint() + endpoints.timelapsePhotoService + '?camId=cam' + id;
 
     await fetch(camEndpoint, {
       method: 'get',
@@ -62,7 +62,7 @@ function CamPage(id) {
   };
 
   useEffect(() => {
-    getPhotos(selectedEnv.id, setphotos);
+    getPhotos(selectedCamEnv.id, setphotos);
   }, []);
 
   if (loading) {
@@ -78,23 +78,23 @@ function CamPage(id) {
       <Column lg={16} md={8} sm={4} className="landing-page__banner">
         <h1>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            {config.getEnvs().map((env) => (
+            {config.getCamEnvs().map((env) => (
               <button
                 key={env.id}
                 onClick={() => {
-                  setSelectedEnv(env);
-                  setEnv(env);
+                  setSelectedCamEnv(env);
+                  setCamEnv(env);
                 }}
                 style={{
                   padding: '16px 32px',
                   fontSize: '16px',
                   backgroundColor:
-                    selectedEnv.id === env.id ? '#0f62fe' : '#e0e0e0',
-                  color: selectedEnv.id === env.id ? 'white' : 'black',
+                    selectedCamEnv.id === env.id ? '#0f62fe' : '#e0e0e0',
+                  color: selectedCamEnv.id === env.id ? 'white' : 'black',
                   border: 'none',
                   borderRadius: '4px',
                   cursor: 'pointer',
-                  fontWeight: selectedEnv.id === env.id ? 'bold' : 'normal',
+                  fontWeight: selectedCamEnv.id === env.id ? 'bold' : 'normal',
                 }}
               >
                 {env.name}
@@ -105,11 +105,16 @@ function CamPage(id) {
       </Column>
       <Column lg={16} md={8} sm={4} className="landing-page__content">
         <Galleria
+          autoPlay
+          showThumbnails={true}
+          showIndicators
+          showItemNavigators
+          showItemNavigatorsOnHover
+          showIndicatorsOnItem
           style={{ maxWidth: '800px' }}
           value={photos}
           item={itemTemplate}
-          autoPlay
-          transitionInterval={100}
+          transitionInterval={140}
         />
       </Column>
     </Grid>

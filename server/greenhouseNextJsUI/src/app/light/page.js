@@ -13,13 +13,13 @@ function LightPage() {
   const [light, setLight] = useState('OFF');
   const [lightOnTime, setLightOnTime] = useState('00:00');
   const [lightOffTime, setLightOffTime] = useState('00:00');
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getGrowEnv());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState();
 
-  const setEnv = async (event) => {
+  const setGrowEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setGrowEnv(event);
     setLoading(true);
     await getConfigData(event);
     setLoading(false);
@@ -197,12 +197,12 @@ function LightPage() {
     <Grid>
       <Column lg={16} md={8} sm={4} className="landing-page__banner">
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          {config.getEnvs().map((env) => (
+          {config.getGrowEnvs().map((env) => (
             <button
               key={env.id}
               onClick={() => {
                 setSelectedEnv(env);
-                setEnv(env);
+                setGrowEnv(env);
               }}
               style={{
                 padding: '16px 32px',

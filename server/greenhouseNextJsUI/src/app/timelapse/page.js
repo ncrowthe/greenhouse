@@ -14,13 +14,13 @@ function Timelapse() {
   const [camTimelapse, setCamTimelapse] = useState(0);
   const [imageSize, setImageSize] = useState('2592x1944');
 
-  const [selectedEnv, setSelectedEnv] = useState(config.getEnv());
+  const [selectedEnv, setSelectedEnv] = useState(config.getCamEnv());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState();
 
-  const setEnv = async (event) => {
+  const setCamEnv = async (event) => {
     console.log('Event: ' + JSON.stringify(event));
-    config.setEnv(event);
+    config.setCamEnv(event);
     setLoading(true);
     await getConfigData(event);
     setLoading(false);
@@ -210,12 +210,12 @@ function Timelapse() {
     <Grid>
       <Column lg={16} md={8} sm={4} className="landing-page__banner">
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          {config.getEnvs().map((env) => (
+          {config.getCamEnvs().map((env) => (
             <button
               key={env.id}
               onClick={() => {
                 setSelectedEnv(env);
-                setEnv(env);
+                setCamEnv(env);
               }}
               style={{
                 padding: '16px 32px',
