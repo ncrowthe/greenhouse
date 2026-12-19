@@ -5,7 +5,7 @@
 #include "Arduino.h"
 
 #define X_LABEL_COUNT 5   //Number of labels (and major tick marks) on the X axis
-#define ZONE_BUTTON_COUNT 2   //Zone1 / Zone2 buttons
+#define ZONE_BUTTON_COUNT 2   //Number of zones (Zone1 / Zone2)
 
 typedef struct lvgl_temperature
 {
@@ -13,9 +13,10 @@ typedef struct lvgl_temperature
 	lv_obj_t *timestamp;
 	lv_obj_t *chart;
 	lv_obj_t *x_labels[X_LABEL_COUNT];   //X axis labels: hour of the day (HH)
-	lv_obj_t *zone_btn[ZONE_BUTTON_COUNT];   //Zone1 / Zone2 buttons (bottom of the screen)
-	lv_obj_t *light_btn[ZONE_BUTTON_COUNT];     //Light button of each zone: cycles AUTO -> ON -> OFF and posts it to LIGHT_URL
-	lv_obj_t *light_label[ZONE_BUTTON_COUNT];   //Text of each light button ("L1: <state>")
+	lv_obj_t *zone_btn;                      //Single button that toggles between Zone1 and Zone2 (bottom of the screen)
+	lv_obj_t *zone_label;                    //Text of the zone button (name of the zone currently shown)
+	lv_obj_t *light_btn;                        //Light button of the selected zone: cycles AUTO -> ON -> OFF and posts it to LIGHT_URL
+	lv_obj_t *light_label;                      //Text of the light button ("L1: <state>")
 	lv_obj_t *lux_title;              //lux legend with its value range
 	lv_chart_series_t *series;       //airTemperature (primary Y axis)
 	lv_chart_series_t *series_hum;    //humidity (secondary Y axis)

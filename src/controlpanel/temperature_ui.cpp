@@ -14,7 +14,7 @@ lvgl_temperature_ui guider_temperature_ui;  //temperature ui structure
 #define COLOR_LEAF 0xE060E0    // Leaf temperature line (magenta)
 
 #define LEGEND_Y    266        // Top of the legend row (Leaf Temperature / Lux) under the chart
-#define BTN_W       105        // Bottom button row: 4 buttons spread over the 480 px wide screen
+#define BTN_W       220        // Bottom button row: 2 buttons spread over the 480 px wide screen
 #define BTN_H       30
 #define BTN_GAP     10
 #define BTN_MARGIN  15
@@ -129,7 +129,7 @@ static void temperature_refresh_from_rest() {
                   (unsigned)count, temps[count - 1], hums[count - 1], timestamp.c_str());
     lv_label_set_text(ui->timestamp, timestamp.c_str());
 
-    if (has_l) snprintf(text, sizeof(text), "Lux %.0f..%.0f (scaled)", lmin, lmax);
+    if (has_l) snprintf(text, sizeof(text), "Lux (scaled)");
     else snprintf(text, sizeof(text), "Lux (no data)");
     lv_label_set_text(ui->lux_title, text);
   } else {
@@ -157,48 +157,59 @@ static void temperature_event_handler(lv_event_t *e) {
 }
 
 static const char *const ZONE_NAMES[ZONE_BUTTON_COUNT] = {"zone1", "zone2"};
+static const char *const ZONE_TEXT[ZONE_BUTTON_COUNT] = {"Zone1", "Zone2"};
 
-//Highlight the button of the zone that is currently shown
-static void zone_buttons_update(lvgl_temperature_ui *ui) {
+//Index of the zone that is currently shown
+static int zone_current_index() {
   for (int k = 0; k < ZONE_BUTTON_COUNT; k++) {
-    if (strcmp(ZONE_NAMES[k], data_get_zone()) == 0) lv_obj_add_state(ui->zone_btn[k], LV_STATE_CHECKED);
-    else lv_obj_clear_state(ui->zone_btn[k], LV_STATE_CHECKED);
+    if (strcmp(ZONE_NAMES[k], data_get_zone()) == 0) return k;
   }
+  return 0;
 }
 
-//Zone1 / Zone2 button pressed: select the zone in rest_data and reload the chart
+static void light_button_update(lvgl_temperature_ui *ui);
+
+//Show the name of the zone that is currently shown on the zone button (the light button follows the same zone)
+static void zone_button_update(lvgl_temperature_ui *ui) {
+  lv_label_set_text(ui->zone_label, ZONE_TEXT[zone_current_index()]);
+  lv_obj_center(ui->zone_label);
+  light_button_update(ui);
+}
+
+//Zone button pressed: toggle between Zone1 and Zone2 in rest_data and reload the chart
 static void zone_button_handler(lv_event_t *e) {
   if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
-  const char *zone = (const char *)lv_event_get_user_data(e);
-  Serial.printf("Button %s pressed, reloading.\n", zone);
+  const char *zone = ZONE_NAMES[(zone_current_index() + 1) % ZONE_BUTTON_COUNT];
+  Serial.printf("Zone button pressed, switching to %s, reloading.\n", zone);
   data_set_zone(zone);
-  zone_buttons_update(&guider_temperature_ui);
+  zone_button_update(&guider_temperature_ui);
   temperature_refresh_from_rest();
 }
 
-//Light buttons: one per zone, each with three states. Each press sends the next state (AUTO -> ON -> OFF -> AUTO)
-//to LIGHT_URL + that zone
+//Light button: controls the light of the zone selected with the zone button. Each press sends the next state
+//(AUTO -> ON -> OFF -> AUTO) to LIGHT_URL + that zone. Each zone remembers its own state.
 static const char *const LIGHT_STATES[] = {"AUTO", "ON", "OFF"};
 #define LIGHT_STATE_COUNT 3
 static int light_state[ZONE_BUTTON_COUNT] = {0, 0};  // Index of the state last sent per zone (assumed to start in AUTO)
 
-static void light_button_update(lvgl_temperature_ui *ui, int k) {
+static void light_button_update(lvgl_temperature_ui *ui) {
+  int k = zone_current_index();
   char text[24];
   snprintf(text, sizeof(text), "L%d: %s", k + 1, LIGHT_STATES[light_state[k]]);
-  lv_label_set_text(ui->light_label[k], text);
-  lv_obj_center(ui->light_label[k]);
-  if (light_state[k] == 1) lv_obj_add_state(ui->light_btn[k], LV_STATE_CHECKED);  // ON is highlighted
-  else lv_obj_clear_state(ui->light_btn[k], LV_STATE_CHECKED);
+  lv_label_set_text(ui->light_label, text);
+  lv_obj_center(ui->light_label);
+  if (light_state[k] == 1) lv_obj_add_state(ui->light_btn, LV_STATE_CHECKED);  // ON is highlighted
+  else lv_obj_clear_state(ui->light_btn, LV_STATE_CHECKED);
 }
 
 static void light_button_handler(lv_event_t *e) {
   if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
-  int k = (int)(intptr_t)lv_event_get_user_data(e);  // Zone index of the pressed button
+  int k = zone_current_index();
   int next = (light_state[k] + 1) % LIGHT_STATE_COUNT;
   Serial.printf("Light button of %s pressed, sending %s.\n", ZONE_NAMES[k], LIGHT_STATES[next]);
   if (data_set_light(ZONE_NAMES[k], LIGHT_STATES[next])) light_state[k] = next;  // Keep the old state if the request failed
   else Serial.println("Failed to set the light state.");
-  light_button_update(&guider_temperature_ui, k);
+  light_button_update(&guider_temperature_ui);
 }
 
 //Build the temperature screen: black background with the timestamp and the temperature chart
@@ -249,7 +260,7 @@ void setup_scr_temperature(lvgl_temperature_ui *ui){
   lv_obj_align(y2_title, LV_ALIGN_TOP_RIGHT, -10, 6);
 
   lv_obj_t *x_title = lv_label_create(ui->screen);
-  lv_label_set_text(x_title, "Leaf Temperature");
+  lv_label_set_text(x_title, "Leaf (C)");
   lv_obj_set_style_text_color(x_title, lv_color_hex(COLOR_LEAF), LV_PART_MAIN);
   lv_obj_align(x_title, LV_ALIGN_TOP_LEFT, 60, LEGEND_Y);
 
@@ -272,32 +283,23 @@ void setup_scr_temperature(lvgl_temperature_ui *ui){
     lv_obj_set_pos(ui->x_labels[k], cx - 15, outer.y2 + 4);
   }
 
-  // Bottom row: Zone1, Zone2, L1, L2 buttons spread evenly over the full screen width (below the legend row)
-  static const char *const ZONE_TEXT[ZONE_BUTTON_COUNT] = {"Zone1", "Zone2"};
-  for (int k = 0; k < ZONE_BUTTON_COUNT; k++) {
-    ui->zone_btn[k] = lv_btn_create(ui->screen);
-    lv_obj_set_size(ui->zone_btn[k], BTN_W, BTN_H);
-    lv_obj_align(ui->zone_btn[k], LV_ALIGN_BOTTOM_LEFT, BTN_MARGIN + k * (BTN_W + BTN_GAP), -4);
-    lv_obj_set_style_bg_color(ui->zone_btn[k], lv_color_hex(0x303030), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(ui->zone_btn[k], lv_color_hex(0x2080D0), LV_PART_MAIN | LV_STATE_CHECKED);  // Selected zone
-    lv_obj_add_event_cb(ui->zone_btn[k], zone_button_handler, LV_EVENT_CLICKED, (void *)ZONE_NAMES[k]);
-    lv_obj_t *btn_label = lv_label_create(ui->zone_btn[k]);
-    lv_label_set_text(btn_label, ZONE_TEXT[k]);
-    lv_obj_center(btn_label);
-  }
-  zone_buttons_update(ui);
+  // Bottom row: Zone toggle and Light buttons spread evenly over the full screen width (below the legend row)
+  // The light button is created first because zone_button_update() also refreshes it
+  ui->light_btn = lv_btn_create(ui->screen);
+  lv_obj_set_size(ui->light_btn, BTN_W, BTN_H);
+  lv_obj_align(ui->light_btn, LV_ALIGN_BOTTOM_LEFT, BTN_MARGIN + BTN_W + BTN_GAP, -4);
+  lv_obj_set_style_bg_color(ui->light_btn, lv_color_hex(0x303030), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(ui->light_btn, lv_color_hex(0xD0A020), LV_PART_MAIN | LV_STATE_CHECKED);  // Light ON
+  lv_obj_add_event_cb(ui->light_btn, light_button_handler, LV_EVENT_CLICKED, NULL);
+  ui->light_label = lv_label_create(ui->light_btn);
 
-  // Light buttons (one per zone) next to the zone buttons
-  for (int k = 0; k < ZONE_BUTTON_COUNT; k++) {
-    ui->light_btn[k] = lv_btn_create(ui->screen);
-    lv_obj_set_size(ui->light_btn[k], BTN_W, BTN_H);
-    lv_obj_align(ui->light_btn[k], LV_ALIGN_BOTTOM_LEFT, BTN_MARGIN + (ZONE_BUTTON_COUNT + k) * (BTN_W + BTN_GAP), -4);
-    lv_obj_set_style_bg_color(ui->light_btn[k], lv_color_hex(0x303030), LV_PART_MAIN);
-    lv_obj_set_style_bg_color(ui->light_btn[k], lv_color_hex(0xD0A020), LV_PART_MAIN | LV_STATE_CHECKED);  // Light ON
-    lv_obj_add_event_cb(ui->light_btn[k], light_button_handler, LV_EVENT_CLICKED, (void *)(intptr_t)k);
-    ui->light_label[k] = lv_label_create(ui->light_btn[k]);
-    light_button_update(ui, k);
-  }
+  ui->zone_btn = lv_btn_create(ui->screen);
+  lv_obj_set_size(ui->zone_btn, BTN_W, BTN_H);
+  lv_obj_align(ui->zone_btn, LV_ALIGN_BOTTOM_LEFT, BTN_MARGIN, -4);
+  lv_obj_set_style_bg_color(ui->zone_btn, lv_color_hex(0x2080D0), LV_PART_MAIN);
+  lv_obj_add_event_cb(ui->zone_btn, zone_button_handler, LV_EVENT_CLICKED, NULL);
+  ui->zone_label = lv_label_create(ui->zone_btn);
+  zone_button_update(ui);
 
   temperature_refresh_from_rest();
   lv_timer_create(temperature_timer_cb, REFRESH_INTERVAL_MS, NULL);  // Then reload every 10 minutes
