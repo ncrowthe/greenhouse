@@ -356,6 +356,8 @@ def smile(sense):
 ##################### Main program #####################
 
 sense = SenseHat()
+current_hour = datetime.now().hour
+sense.low_light = current_hour >= 23 or current_hour < 8
 loadXWeatherConfig()
 
 hostname, ip = initialiseInternet()
@@ -376,6 +378,8 @@ CHECK_INTERVAL = 1 # Check settings every 1 seconds
 try:
     while True:
         current_time = time()
+        current_hour = datetime.now().hour
+        sense.low_light = current_hour >= 23 or current_hour < 8
 
         # Check settings (every 1 minute)
         log.info("Checking for updated photo settings...")
@@ -405,6 +409,10 @@ try:
             seconds_remaining = 0
 
         sense.show_message(getWeather())
+
+        temp = sense.get_temperature()
+        humidity = sense.get_humidity()
+        sense.show_message(f"Room Temp: {temp:.1f}C  Room Humidity: {humidity:.1f}%")
 
         ticker = getIBM()
         sense.show_message(ticker)        
