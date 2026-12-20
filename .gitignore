@@ -1,2 +1,3 @@
 server/greenhouseNextJsUI/.env
+src/camera/timelapseSenseHat.json
 *.pyc

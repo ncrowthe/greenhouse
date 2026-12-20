@@ -36,6 +36,23 @@ CAM_NAME = "cam" + str(CAMERA_NUMBER)
 
 WAIT_TIME =  60 * 15 # Photo every 15 mins
 IMAGE_SIZE = (2592, 1944)
+API_REFRESH_SECONDS = 60 * 60  # Refresh every 1 hour
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "timelapseSenseHat.json")
+last_weather_check_time = 0
+last_weather = "Weather unavailable"
+last_ibm_check_time = 0
+last_ibm = "IBM unavailable"
+XWEATHER_CONFIG = {}
+
+def loadXWeatherConfig():
+    global XWEATHER_CONFIG
+
+    try:
+        with open(CONFIG_FILE, "r", encoding="utf-8") as config_file:
+            XWEATHER_CONFIG = json.load(config_file)
+    except (OSError, json.JSONDecodeError) as exc:
+        log.warning("Unable to load weather config " + CONFIG_FILE + ": " + str(exc))
+        XWEATHER_CONFIG = {}
 
 def initialiseInternet():
     hostname = socket.gethostname()
@@ -61,6 +78,74 @@ def initialiseCamera(xPixels, yPixels):
     picam2.start_preview(Preview.NULL)
 
     return picam2
+
+def getIBM() -> str:
+    global last_ibm_check_time, last_ibm
+
+    current_time = time()
+    if current_time - last_ibm_check_time < API_REFRESH_SECONDS:
+        return last_ibm
+
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'en-GB,en;q=0.9',
+    }
+
+    try:
+        response = requests.get(
+            'https://www.alphavantage.co/query?function=TIME_SERIES_INTRADAY&symbol=IBM&interval=5min&apikey=demo',
+            headers=headers,
+            timeout=10,
+        )
+        response.raise_for_status()
+        data = json.loads(response.text)
+        time_series = data["Time Series (5min)"]
+        close_date, close_data = next(iter(time_series.items()))
+        close = int(float(close_data["4. close"]))
+        last_ibm = "IBM: " + str(close) + " (" + close_date + ")"
+    except (requests.RequestException, json.JSONDecodeError, KeyError, StopIteration, TypeError, ValueError) as exc:
+        log.warning("Unable to get IBM close: " + str(exc))
+        last_ibm = "IBM unavailable"
+
+    last_ibm_check_time = current_time
+    return last_ibm
+
+def getWeather():
+    global last_weather_check_time, last_weather
+
+    current_time = time()
+    if current_time - last_weather_check_time < API_REFRESH_SECONDS:
+        return last_weather
+
+    client_id = XWEATHER_CONFIG.get("XWEATHER_CLIENT_ID")
+    client_secret = XWEATHER_CONFIG.get("XWEATHER_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        last_weather_check_time = current_time
+        last_weather = "Weather unavailable"
+        return last_weather
+
+    try:
+        response = requests.get(
+            "https://data.api.xweather.com/conditions/high%20wycombe%2C%20uk",
+            params={"client_id": client_id, "client_secret": client_secret},
+            timeout=30,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if payload.get("success"):
+            period = payload["response"][0]["periods"][0]
+            weather = period.get("weather")
+            temp_c = period.get("tempC")
+            if weather and temp_c is not None:
+                last_weather = f"{weather} {temp_c:.1f}C"
+            elif weather:
+                last_weather = weather
+    except (requests.RequestException, KeyError, IndexError, TypeError, ValueError) as exc:
+        log.warning("Unable to retrieve weather: " + str(exc))
+
+    last_weather_check_time = current_time
+    return last_weather
 
 def getPhotoSettings():
     """Get the current timelapse settings from the greenhouse config service."""
@@ -271,6 +356,7 @@ def smile(sense):
 ##################### Main program #####################
 
 sense = SenseHat()
+loadXWeatherConfig()
 
 hostname, ip = initialiseInternet()
 
@@ -318,8 +404,10 @@ try:
         if seconds_remaining < 0:
             seconds_remaining = 0
 
-        minutes, secs = divmod(seconds_remaining, 60)
-        sense.show_message(f"{minutes}:{secs:02d}")
+        sense.show_message(getWeather())
+
+        ticker = getIBM()
+        sense.show_message(ticker)        
 
         # Check if it's time to take a photo
         if seconds_remaining <= 0:
