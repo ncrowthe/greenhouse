@@ -7,6 +7,7 @@
 #
 import json
 import sys
+from io import BytesIO
 from time import sleep, time
 from picamera2 import Picamera2, Preview
 import base64
@@ -40,6 +41,7 @@ API_REFRESH_SECONDS = 60 * 60  # Refresh every 1 hour
 CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "timelapseSenseHat.json")
 last_weather_check_time = 0
 last_weather = "Weather unavailable"
+last_weather_icon_pixels = None
 last_ibm_check_time = 0
 last_ibm = "IBM unavailable"
 XWEATHER_CONFIG = {}
@@ -103,7 +105,7 @@ def getIBM() -> str:
         time_series = data["Time Series (5min)"]
         close_date, close_data = next(iter(time_series.items()))
         close = int(float(close_data["4. close"]))
-        last_ibm = "IBM: " + str(close) + " (" + close_date + ")"
+        last_ibm = "IBM: " + str(close) 
     except (requests.RequestException, json.JSONDecodeError, KeyError, StopIteration, TypeError, ValueError) as exc:
         log.warning("Unable to get IBM close: " + str(exc))
         last_ibm = "IBM unavailable"
@@ -112,7 +114,7 @@ def getIBM() -> str:
     return last_ibm
 
 def getWeather():
-    global last_weather_check_time, last_weather
+    global last_weather_check_time, last_weather, last_weather_icon_pixels
 
     current_time = time()
     if current_time - last_weather_check_time < API_REFRESH_SECONDS:
@@ -135,6 +137,25 @@ def getWeather():
         payload = response.json()
         if payload.get("success"):
             period = payload["response"][0]["periods"][0]
+            icon = period.get("icon")
+            last_weather_icon_pixels = None
+            if icon:
+                try:
+                    icon_response = requests.get(
+                        f"https://cdn.aerisapi.com/wxicons/v2/{icon}",
+                        timeout=10,
+                    )
+                    icon_response.raise_for_status()
+                    with Image.open(BytesIO(icon_response.content)) as icon_image:
+                        resized_icon = icon_image.convert("RGB").resize((8, 8))
+                        last_weather_icon_pixels = [
+                            resized_icon.getpixel((x, y))
+                            for y in range(8)
+                            for x in range(8)
+                        ]
+                except (requests.RequestException, OSError, ValueError) as exc:
+                    log.warning("Unable to retrieve weather icon: " + str(exc))
+
             weather = period.get("weather")
             temp_c = period.get("tempC")
             if weather and temp_c is not None:
@@ -357,7 +378,9 @@ def smile(sense):
 
 sense = SenseHat()
 current_hour = datetime.now().hour
-sense.low_light = current_hour >= 23 or current_hour < 8
+display_off_hours = current_hour >= 23 or current_hour < 8
+if display_off_hours:
+    sense.clear()
 loadXWeatherConfig()
 
 hostname, ip = initialiseInternet()
@@ -379,7 +402,9 @@ try:
     while True:
         current_time = time()
         current_hour = datetime.now().hour
-        sense.low_light = current_hour >= 23 or current_hour < 8
+        display_off_hours = current_hour >= 23 or current_hour < 8
+        if display_off_hours:
+            sense.clear()
 
         # Check settings (every 1 minute)
         log.info("Checking for updated photo settings...")
@@ -408,14 +433,17 @@ try:
         if seconds_remaining < 0:
             seconds_remaining = 0
 
-        sense.show_message(getWeather())
+        if not display_off_hours:
+            sense.show_message(getWeather())
 
-        temp = sense.get_temperature()
-        humidity = sense.get_humidity()
-        sense.show_message(f"Room Temp: {temp:.1f}C  Room Humidity: {humidity:.1f}%")
+            temp = sense.get_temperature()
+            humidity = sense.get_humidity()
+            sense.show_message(f" In: {temp:.1f}C  {humidity:.1f}%")
 
-        ticker = getIBM()
-        sense.show_message(ticker)        
+            ticker = getIBM()
+            sense.show_message(ticker)
+            if last_weather_icon_pixels is not None:
+                sense.set_pixels(last_weather_icon_pixels)
 
         # Check if it's time to take a photo
         if seconds_remaining <= 0:
@@ -423,7 +451,8 @@ try:
             timestamp = generateTimestamp()
             log.info("Taking photo: " + str(timestamp))
 
-            smile(sense)
+            if not display_off_hours:
+                smile(sense)
 
             # Take photo
             image = takePhoto(timestamp, hostname, ip, timelapse_period)
